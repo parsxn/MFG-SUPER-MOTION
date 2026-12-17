@@ -210,7 +210,14 @@ type UiText =
       Dlss5Scale: string; Dlss5Passes: string; Dlss5Intensity: string; Dlss5Tone: string
       Dlss5Structure: string; Dlss5Skin: string; Dlss5Denoise: string; Dlss5Edge: string
       Dlss5KeepColors: string; Dlss5LowLight: string; Dlss5Brightness: string
-      Dlss5Contrast: string; Dlss5Saturation: string; Dlss5Warmth: string }
+      Dlss5Contrast: string; Dlss5Saturation: string; Dlss5Warmth: string
+      // ReShade overlay (Settings): its card, and the words that come from installing and removing it.
+      ReShade: string; ReShadeOverlay: string; ReShadeOverlayName: string; ReShadeSourceName: string; ReShadeSourceHint: string
+      ReShadeInstall: string; ReShadeUninstall: string; ReShadeInstalling: string; ReShadeRemoving: string
+      ReShadeNotInstalled: string; ReShadeInstalled: string; ReShadeInstalledNoShaders: string
+      ReShadeInstalledDone: string; ReShadeInstalledDoneNoShaders: string
+      ReShadeNoEngine: string; ReShadeEngineRunning: string; ReShadeEnterSource: string; ReShadeNotReShade: string
+      ReShadeNoDll: string; ReShadeNoSetupDll: string; ReShadePathNotFound: string; ReShadeRemoved: string }
 
 module UiText =
     // Only requested languages are loaded; the fixed catalog bounds this cache.

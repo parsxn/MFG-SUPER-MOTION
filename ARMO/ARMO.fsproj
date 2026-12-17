@@ -156,6 +156,7 @@
     <Compile Include="Infrastructure\Feedback.fs" />
     <Compile Include="Infrastructure\VideoEngine.fs" />
     <Compile Include="Infrastructure\GlobalHotkey.fs" />
+    <Compile Include="Infrastructure\ReShadeBridge.fs" />
     <Compile Include="Infrastructure\AccentPalette.fs" />
     <Compile Include="ViewModels\ViewModelBase.fs" />
     <Compile Include="ViewModels\SuperVideo.fs" />

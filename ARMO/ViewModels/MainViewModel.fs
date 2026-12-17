@@ -228,6 +228,7 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
     let post (action: unit -> unit) = if isNull ui then action () else ui.Post((fun _ -> action ()), null)
     let engine = new MotionEngine()
     let hotkey = new GlobalHotkey()
+    let reshade = new ReShadeBridge()
     // 1.1.3: the Quick Menu in any game - its key (system-wide, as START / STOP's) and a controller's combo.
     let menuHotkey = new GlobalHotkey()
     let padMenu = new PadMenuCombo()
@@ -402,6 +403,8 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
         elif selected.Options.Upscaler = 7 && not (not (String.IsNullOrWhiteSpace selected.Options.Dlss5Dll) && System.IO.File.Exists selected.Options.Dlss5Dll) then
             dlss5DllPickRequested.Trigger()
         else
+            // (An engine update replaces the engine's folder: ReShade is put back before the engine starts.)
+            if not isLinux then ReShadeFiles.ensureInstalled ()
             engine.SetTexts(studyTexts ())
             engine.Start(selected.Options, now) |> ignore
     let toggleMotion () = startOrStop false
@@ -769,6 +772,37 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
         try store.Cancel() with _ -> ()
         AppData.cleanAndRestart ())
     let retrySaveCommand = RelayCommand(fun () -> store.Flush())
+    // ---- ReShade overlay (Infrastructure\ReShadeBridge.fs) ----------------------------------
+    // ReShade lives inside the engine's process; the bridge hands it the overlay key and the mouse.
+    let mutable reshadeEnabled = ReShadeSettings.enabled ()
+    let mutable reshadeSource = ""
+    let mutable reshadeStatus : UiText -> string = ReShadeFiles.status ()
+    let applyReShade () = if reshadeEnabled then reshade.Start() else reshade.Stop()
+    let finishReShade (turnOn: bool) (outcome: Result<UiText -> string, UiText -> string>) =
+        post (fun () ->
+            if not disposed then
+                match outcome with
+                | Ok message ->
+                    reshadeStatus <- message
+                    if turnOn then
+                        reshadeEnabled <- true
+                        ReShadeSettings.save true
+                        applyReShade ()
+                | Error message -> reshadeStatus <- message
+                notify [ "ReShadeEnabled"; "ReShadeStatus" ])
+    let installReShadeCommand =
+        RelayCommand(fun () ->
+            let source = reshadeSource
+            let words = text ()
+            reshadeStatus <- fun _ -> words.ReShadeInstalling
+            notify [ "ReShadeStatus" ]
+            ThreadPool.QueueUserWorkItem(fun _ -> finishReShade true (ReShadeFiles.install source)) |> ignore)
+    let uninstallReShadeCommand =
+        RelayCommand(fun () ->
+            let words = text ()
+            reshadeStatus <- fun _ -> words.ReShadeRemoving
+            notify [ "ReShadeStatus" ]
+            ThreadPool.QueueUserWorkItem(fun _ -> finishReShade false (ReShadeFiles.uninstall ())) |> ignore)
     let motionCommand = RelayCommand(toggleMotion)
     let shortcutCommand = RelayCommand(fun () -> this.BeginShortcutCapture())
     let menuShortcutCommand = RelayCommand(fun () -> this.BeginMenuShortcutCapture())
@@ -820,6 +854,7 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
         padMenu.Pressed.Add(fun () -> post menuPressed)
         menuHotkey.Set(effectiveMenuHotkey ())
         hotkey.Set(effectiveHotkey ())
+        if not isLinux then applyReShade ()
         engine.SetLog engineLog
         // The engine lists the cards; asked off the window's thread, the page is told when the answer is in.
         ThreadPool.QueueUserWorkItem(fun _ ->
@@ -932,7 +967,7 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
                 video.Relabel()
                 consoleLink.Retext()
                 profiles |> Seq.filter (fun p -> p.Id = "default") |> Seq.iter (fun p -> p.Name <- this.Text.Default)
-                notify [ "LanguageIndex"; "Text"; "DialogTitle"; "IsArabic"; "IsRightToLeft"; "UiFontFamily"; "NvidiaDrivers"; "AmdDrivers"; "IntelDrivers"; "GateText"; "GateActionText"; "GateTitle"; "AppUpdateText"; "VersionText"; "UpdateCheckText"; "CreditEntries"
+                notify [ "LanguageIndex"; "Text"; "DialogTitle"; "IsArabic"; "IsRightToLeft"; "UiFontFamily"; "NvidiaDrivers"; "AmdDrivers"; "IntelDrivers"; "GateText"; "GateActionText"; "GateTitle"; "AppUpdateText"; "VersionText"; "UpdateCheckText"; "CreditEntries"; "ReShadeStatus"
                          "FrameLimitLabel"; "ShortcutLabel"; "Dlss5DllLabel"; "CountdownHint" ]
                 notifyLists ()
                 notifyEngine ()
@@ -1776,6 +1811,20 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
     // preferences.json gives them - read and changed as text, a change going the way one by hand goes.
     member _.ModEngine = engine
     member _.ToggleMotion() = toggleMotion ()
+    member _.ReShadeEnabled
+        with get () = reshadeEnabled
+        and set (value: bool) =
+            if reshadeEnabled <> value then
+                reshadeEnabled <- value
+                ReShadeSettings.save value
+                applyReShade ()
+                notify [ "ReShadeEnabled" ]
+    member _.ReShadeSource
+        with get () = reshadeSource
+        and set (value: string) = reshadeSource <- (if isNull value then "" else value)
+    member _.ReShadeStatus = reshadeStatus (text ())
+    member _.InstallReShadeCommand = installReShadeCommand
+    member _.UninstallReShadeCommand = uninstallReShadeCommand
     member _.LanguageCode = (Languages.at language).Code
     member _.OptionNames = Microsoft.FSharp.Reflection.FSharpType.GetRecordFields(typeof<DisplayOptions>) |> Array.map _.Name
     member _.GetOptionText(name: string) =
@@ -1838,6 +1887,7 @@ type MainViewModel(store: StateStore, startupRegistration: IStartupRegistration)
             autoTimer.Dispose()
             (hotkey :> IDisposable).Dispose()
             (menuHotkey :> IDisposable).Dispose()
+            (reshade :> IDisposable).Dispose()
             (padMenu :> IDisposable).Dispose()
             (engine :> IDisposable).Dispose()
             (video :> IDisposable).Dispose()

@@ -1228,6 +1228,21 @@
                 </StackPanel>
               </Border>
             </ui:CardPair>
+            <Border Name="ReShadeCard" Classes="card" IsVisible="{Binding IsWindows}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="heading" Text="{Binding Text.ReShade}" Margin="0" />
+                <ui:SettingRow>
+                  <TextBlock Classes="row-label" Text="{Binding Text.ReShadeOverlay}" />
+                  <Border Classes="row-control"><ToggleButton Name="ReShadeSwitch" Theme="{StaticResource ArmoSwitch}" IsChecked="{Binding ReShadeEnabled, Mode=TwoWay}" HorizontalAlignment="Right" AutomationProperties.Name="{Binding Text.ReShadeOverlayName}" /></Border>
+                </ui:SettingRow>
+                <TextBlock Text="{Binding ReShadeStatus}" TextWrapping="Wrap" Opacity="0.7" />
+                <TextBox Name="ReShadeSourceBox" Text="{Binding ReShadeSource, Mode=TwoWay}" PlaceholderText="{Binding Text.ReShadeSourceHint}" MinHeight="36" AutomationProperties.Name="{Binding Text.ReShadeSourceName}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                  <Button Name="ReShadeUninstallButton" Content="{Binding Text.ReShadeUninstall}" Command="{Binding UninstallReShadeCommand}" IsEnabled="{Binding !IsMotionActive}" />
+                  <Button Name="ReShadeInstallButton" Classes="primary" Content="{Binding Text.ReShadeInstall}" Command="{Binding InstallReShadeCommand}" IsEnabled="{Binding !IsMotionActive}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
             <Border Name="SettingsCacheCard" Classes="card">
               <StackPanel Spacing="10">
                 <TextBlock Classes="heading" Text="{Binding Text.LearningCache}" Margin="0" />

@@ -208,11 +208,11 @@ type MainWindow() as this =
                 | None -> ()
             } |> ignore
         // Performance (DLSS MFG's preset C) picked: why it is not advised, in the same small window.
-        let mutable heard = null
+        let mutable heard : obj = null
         this.DataContextChanged.Add(fun _ ->
             match this.DataContext with
             | :? MainViewModel as model when not (obj.ReferenceEquals(heard, model)) ->
-                heard <- model
+                heard <- box model
                 model.Dlss5DllPickRequested.Add(fun () -> Dispatcher.UIThread.Post(fun () -> pickDlss5Dll model))
                 model.GameExePickRequested.Add(fun () -> Dispatcher.UIThread.Post(fun () -> pickGameExe model))
                 model.PresetCPicked.Add(fun () -> this.ShowWhatIs(model.Text.PresetPerformance, model.Text.PresetCWarning))
